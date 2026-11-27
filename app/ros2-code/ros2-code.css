@@ -1,0 +1,439 @@
+/* ── ROS2 Code Simulator ── */
+
+.rc {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 60px);
+  min-height: 0;
+  background: var(--atsn-bg);
+  color: var(--atsn-fg);
+}
+
+/* ── Toolbar ── */
+
+.rc__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--atsn-line);
+  background: var(--atsn-bg-2);
+  flex-shrink: 0;
+}
+
+.rc__toolbarLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rc__toolbarTitle {
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.rc__toolbarSub {
+  font-size: 0.72rem;
+  color: var(--atsn-dim);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.rc__toolbarCenter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rc__topicBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(201, 169, 98, 0.1);
+  border: 1px solid rgba(201, 169, 98, 0.2);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--atsn-accent);
+}
+
+.rc__topicType {
+  font-size: 0.65rem;
+  color: var(--atsn-dim);
+  font-weight: 500;
+}
+
+.rc__msgCounter {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #4ade80;
+  font-variant-numeric: tabular-nums;
+  animation: rc-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes rc-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.rc__toolbarActions {
+  display: flex;
+  gap: 8px;
+}
+
+.rc__btn {
+  padding: 6px 20px;
+  border: 1px solid var(--atsn-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--atsn-fg);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.rc__btn--run {
+  background: var(--atsn-accent);
+  border-color: var(--atsn-accent);
+  color: #0a0a0b;
+}
+
+.rc__btn--run:hover {
+  background: #d4b46e;
+}
+
+.rc__btn--stop {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #0a0a0b;
+  animation: rc-glow 2s ease-in-out infinite;
+}
+
+@keyframes rc-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+  50% { box-shadow: 0 0 8px 2px rgba(34, 197, 94, 0.25); }
+}
+
+/* ── Lessons ── */
+
+.rc__lessons {
+  display: flex;
+  gap: 4px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--atsn-line);
+  background: var(--atsn-bg-2);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.rc__lessonBtn {
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--atsn-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.rc__lessonBtn:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--atsn-fg);
+}
+
+.rc__lessonBtn--active {
+  background: rgba(201, 169, 98, 0.1);
+  border-color: var(--atsn-accent);
+  color: var(--atsn-accent);
+}
+
+/* ── Description ── */
+
+.rc__desc {
+  padding: 8px 16px;
+  font-size: 0.78rem;
+  color: var(--atsn-muted);
+  border-bottom: 1px solid var(--atsn-line);
+  flex-shrink: 0;
+}
+
+/* ── Split layout ── */
+
+.rc__split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rc__pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rc__paneHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  border-bottom: 1px solid var(--atsn-line);
+  flex-shrink: 0;
+}
+
+.rc__paneHead--pub { color: #22c55e; }
+.rc__paneHead--sub { color: #3b82f6; }
+
+.rc__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.rc__dot--pub { background: #22c55e; }
+.rc__dot--sub { background: #3b82f6; }
+
+.rc__fileTag {
+  margin-left: auto;
+  font-size: 0.65rem;
+  color: var(--atsn-dim);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-weight: 500;
+}
+
+/* ── Editor ── */
+
+.rc__editorWrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #0d0d0f;
+  border-bottom: 1px solid var(--atsn-line);
+}
+
+.rc__lineNums {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36px;
+  padding: 12px 0;
+  text-align: right;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.72rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.15);
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rc__lineNums > div {
+  padding-right: 8px;
+}
+
+.rc__editor,
+.rc__highlight {
+  position: absolute;
+  top: 0;
+  left: 36px;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 12px 14px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  border: none;
+  outline: none;
+  resize: none;
+}
+
+.rc__editor {
+  color: transparent;
+  caret-color: var(--atsn-accent);
+  background: transparent;
+  z-index: 2;
+}
+
+.rc__highlight {
+  color: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rc__kw { color: #c084fc; }
+.rc__string { color: #4ade80; }
+.rc__number { color: #fb923c; }
+.rc__comment { color: rgba(255, 255, 255, 0.25); font-style: italic; }
+.rc__cls { color: #38bdf8; }
+
+/* ── Wire visual ── */
+
+.rc__wire {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.rc__wireLine {
+  width: 2px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 1px;
+  transition: background 0.3s;
+}
+
+.rc__wireLine--active {
+  background: var(--atsn-accent);
+  box-shadow: 0 0 8px rgba(201, 169, 98, 0.3);
+  animation: rc-flow 1s linear infinite;
+  background-size: 100% 12px;
+  background-image: repeating-linear-gradient(
+    180deg,
+    var(--atsn-accent) 0px,
+    var(--atsn-accent) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+@keyframes rc-flow {
+  to { background-position: 0 12px; }
+}
+
+.rc__wireLabel {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.6rem;
+  color: var(--atsn-dim);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: 0.04em;
+}
+
+/* ── Terminal ── */
+
+.rc__terminal {
+  height: 160px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--atsn-line);
+  background: #0a0a0c;
+}
+
+.rc__termHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--atsn-dim);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.rc__termClear {
+  background: none;
+  border: none;
+  color: var(--atsn-dim);
+  cursor: pointer;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.rc__termClear:hover {
+  color: var(--atsn-fg);
+}
+
+.rc__termBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 10px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+
+.rc__termLine {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.rc__termLine--info { color: #60a5fa; }
+.rc__termLine--warn { color: #fbbf24; }
+.rc__termLine--err { color: #f87171; }
+.rc__termLine--sys { color: var(--atsn-dim); }
+
+/* ── Footer ── */
+
+.rc__footer {
+  padding: 6px 16px;
+  font-size: 0.72rem;
+  color: var(--atsn-dim);
+  border-top: 1px solid var(--atsn-line);
+  background: var(--atsn-bg-2);
+  flex-shrink: 0;
+}
+
+.rc__footer code {
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+  font-size: 0.7rem;
+  color: #4ade80;
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 800px) {
+  .rc__split {
+    flex-direction: column;
+  }
+
+  .rc__wire {
+    flex-direction: row;
+    width: auto;
+    height: 32px;
+    padding: 0 16px;
+  }
+
+  .rc__wireLine {
+    width: 60px;
+    height: 2px;
+  }
+
+  .rc__wireLabel {
+    writing-mode: horizontal-tb;
+  }
+
+  .rc__toolbarSub,
+  .rc__toolbarCenter {
+    display: none;
+  }
+}
