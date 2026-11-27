@@ -83,8 +83,10 @@ interface Lesson {
   id: string;
   title: string;
   desc: string;
-  pub: string;
-  sub: string;
+  scaffold: string;
+  solution: string;
+  subScaffold: string;
+  subSolution: string;
   pubFile: string;
   subFile: string;
   topic: string;
@@ -99,9 +101,48 @@ const LESSONS: Lesson[] = [
   {
     id: "hello",
     title: "Hello Publisher & Subscriber",
-    desc: "The minimum viable ROS2 program — publish a string and subscribe to it.",
-    pub: DEFAULT_PUB,
-    sub: DEFAULT_SUB,
+    desc: "Write a publisher that sends String messages on /chatter, and a subscriber that prints them.",
+    scaffold: `import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+# TODO: Create a class MinimalPublisher(Node)
+#
+# In __init__:
+#   - Call super().__init__('minimal_pub')
+#   - Create a publisher: self.create_publisher(String, 'chatter', 10)
+#   - Create a timer: self.create_timer(0.5, self.callback)
+#   - Initialize self.count = 0
+#
+# In callback:
+#   - Create a String() message
+#   - Set msg.data = f'Hello ROS2! #{self.count}'
+#   - Publish with self.pub.publish(msg)
+#   - Log with self.get_logger().info(...)
+#   - Increment self.count
+
+
+# TODO: Initialize rclpy and spin the node
+`,
+    solution: DEFAULT_PUB,
+    subScaffold: `import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+# TODO: Create a class MinimalSubscriber(Node)
+#
+# In __init__:
+#   - Call super().__init__('minimal_sub')
+#   - Create a subscription:
+#     self.create_subscription(String, 'chatter', self.callback, 10)
+#
+# In callback(self, msg):
+#   - Log the message: self.get_logger().info(f'Heard: {msg.data}')
+
+
+# TODO: Initialize rclpy and spin the node
+`,
+    subSolution: DEFAULT_SUB,
     pubFile: "publisher.py",
     subFile: "subscriber.py",
     topic: "chatter",
@@ -115,7 +156,27 @@ const LESSONS: Lesson[] = [
     id: "cmd_vel",
     title: "Velocity Commands",
     desc: "Publish Twist messages on /cmd_vel to drive a robot — the Nav2 pattern.",
-    pub: `import rclpy
+    scaffold: `import rclpy
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+
+# TODO: Create a class VelocityPublisher(Node)
+#
+# In __init__:
+#   - Call super().__init__('vel_pub')
+#   - Create a publisher: self.create_publisher(Twist, 'cmd_vel', 10)
+#   - Create a timer: self.create_timer(0.5, self.callback)
+#
+# In callback:
+#   - Create a Twist() message
+#   - Set msg.linear.x = 0.2 (forward speed)
+#   - Set msg.angular.z = 0.1 (turn rate)
+#   - Publish and log the values
+
+
+# TODO: Initialize rclpy and spin the node
+`,
+    solution: `import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 
@@ -138,7 +199,23 @@ class VelocityPublisher(Node):
 
 rclpy.init()
 rclpy.spin(VelocityPublisher())`,
-    sub: `import rclpy
+    subScaffold: `import rclpy
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+
+# TODO: Create a class VelocitySubscriber(Node)
+#
+# In __init__:
+#   - Call super().__init__('vel_sub')
+#   - Subscribe to 'cmd_vel' with Twist type
+#
+# In callback(self, msg):
+#   - Log msg.linear.x and msg.angular.z
+
+
+# TODO: Initialize rclpy and spin the node
+`,
+    subSolution: `import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 
@@ -172,8 +249,29 @@ rclpy.spin(VelocitySubscriber())`,
   {
     id: "sensor",
     title: "Sensor Data (LaserScan)",
-    desc: "Simulate a LiDAR node publishing /scan and a safety node reading it.",
-    pub: `import rclpy
+    desc: "Simulate a LiDAR node publishing /scan and a safety node that warns on close obstacles.",
+    scaffold: `import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import LaserScan
+
+# TODO: Create a class LidarNode(Node)
+#
+# In __init__:
+#   - Call super().__init__('lidar_node')
+#   - Create a publisher for LaserScan on topic 'scan'
+#   - Create a timer at 0.1s interval
+#
+# In callback:
+#   - Create a LaserScan() message
+#   - Set msg.range_min = 0.12
+#   - Set msg.range_max = 3.5
+#   - Set msg.ranges = [1.2, 0.8, 2.1, 0.3]
+#   - Publish and log the closest range
+
+
+# TODO: Initialize rclpy and spin the node
+`,
+    solution: `import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
 
@@ -189,7 +287,6 @@ class LidarNode(Node):
         msg = LaserScan()
         msg.range_min = 0.12
         msg.range_max = 3.5
-        # simulated ranges
         msg.ranges = [1.2, 0.8, 2.1, 0.3]
         self.pub.publish(msg)
         closest = min(msg.ranges)
@@ -198,7 +295,25 @@ class LidarNode(Node):
 
 rclpy.init()
 rclpy.spin(LidarNode())`,
-    sub: `import rclpy
+    subScaffold: `import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import LaserScan
+
+# TODO: Create a class SafetyNode(Node)
+#
+# In __init__:
+#   - Call super().__init__('safety_node')
+#   - Subscribe to 'scan' with LaserScan type
+#
+# In callback(self, msg):
+#   - Find closest = min(msg.ranges)
+#   - If closest < 0.5: log a warning
+#   - Otherwise: log that it's clear
+
+
+# TODO: Initialize rclpy and spin the node
+`,
+    subSolution: `import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
 
@@ -397,8 +512,10 @@ function Terminal({
 
 export function ROS2Code() {
   const [lessonIdx, setLessonIdx] = useState(0);
-  const [pubCode, setPubCode] = useState(LESSONS[0].pub);
-  const [subCode, setSubCode] = useState(LESSONS[0].sub);
+  const [pubCode, setPubCode] = useState(LESSONS[0].scaffold);
+  const [subCode, setSubCode] = useState(LESSONS[0].subScaffold);
+  const [showPubSolution, setShowPubSolution] = useState(false);
+  const [showSubSolution, setShowSubSolution] = useState(false);
   const [pubRunning, setPubRunning] = useState(false);
   const [subRunning, setSubRunning] = useState(false);
   const [pubLines, setPubLines] = useState<TermLine[]>([]);
@@ -506,8 +623,10 @@ export function ROS2Code() {
     setMsgCount(0);
     countRef.current = 0;
     setLessonIdx(idx);
-    setPubCode(LESSONS[idx].pub);
-    setSubCode(LESSONS[idx].sub);
+    setPubCode(LESSONS[idx].scaffold);
+    setSubCode(LESSONS[idx].subScaffold);
+    setShowPubSolution(false);
+    setShowSubSolution(false);
   }, []);
 
   useEffect(() => {
@@ -575,6 +694,20 @@ export function ROS2Code() {
             <span className="rc__dot rc__dot--pub" />
             Publisher (Python)
             <span className="rc__fileTag">{lesson.pubFile}</span>
+            <button
+              className="rc__solutionBtn"
+              onClick={() => {
+                if (showPubSolution) {
+                  setPubCode(lesson.scaffold);
+                  setShowPubSolution(false);
+                } else {
+                  setPubCode(lesson.solution);
+                  setShowPubSolution(true);
+                }
+              }}
+            >
+              {showPubSolution ? "Reset" : "Show Solution"}
+            </button>
           </div>
           <div className="rc__editorWrap">
             <div className="rc__lineNums">
@@ -621,6 +754,20 @@ export function ROS2Code() {
             <span className="rc__dot rc__dot--sub" />
             Subscriber (Python)
             <span className="rc__fileTag">{lesson.subFile}</span>
+            <button
+              className="rc__solutionBtn"
+              onClick={() => {
+                if (showSubSolution) {
+                  setSubCode(lesson.subScaffold);
+                  setShowSubSolution(false);
+                } else {
+                  setSubCode(lesson.subSolution);
+                  setShowSubSolution(true);
+                }
+              }}
+            >
+              {showSubSolution ? "Reset" : "Show Solution"}
+            </button>
           </div>
           <div className="rc__editorWrap">
             <div className="rc__lineNums">

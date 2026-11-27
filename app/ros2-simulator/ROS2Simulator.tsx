@@ -219,6 +219,87 @@ const DEFS: NodeDef[] = [
     ],
     inputs: [],
   },
+  {
+    id: "safety_node",
+    label: "Safety Node",
+    category: "processing",
+    processor: "jetson",
+    description:
+      "Emergency stop safety layer. Monitors ultrasonic range and LiDAR scan data. Publishes zero-velocity /cmd_vel_safe when obstacles are too close, overriding Nav2 commands.",
+    tip: "Connect /ultrasonic/range from micro-ROS Agent and /scan from LiDAR. Outputs safe velocity on /cmd_vel_safe.",
+    outputs: [
+      { id: "cmd_vel_safe", topic: "/cmd_vel_safe", msgType: "geometry_msgs/Twist" },
+    ],
+    inputs: [
+      { id: "range", topic: "/ultrasonic/range", msgType: "sensor_msgs/Range" },
+      { id: "scan", topic: "/scan", msgType: "sensor_msgs/LaserScan" },
+      { id: "cmd_vel_in", topic: "/cmd_vel", msgType: "geometry_msgs/Twist" },
+    ],
+  },
+  {
+    id: "ekf_localization",
+    label: "EKF Localization",
+    category: "processing",
+    processor: "jetson",
+    description:
+      "Extended Kalman Filter node (robot_localization package). Fuses wheel odometry, IMU data, and transforms to produce a smooth, drift-corrected /odometry/filtered output.",
+    tip: "Feed it /odom from micro-ROS Agent, /imu/data, and /tf from SLAM. Outputs filtered odometry for Nav2.",
+    outputs: [
+      { id: "odom_filtered", topic: "/odometry/filtered", msgType: "nav_msgs/Odometry" },
+    ],
+    inputs: [
+      { id: "odom", topic: "/odom", msgType: "nav_msgs/Odometry" },
+      { id: "imu", topic: "/imu/data", msgType: "sensor_msgs/Imu" },
+      { id: "tf", topic: "/tf", msgType: "tf2_msgs/TFMessage" },
+    ],
+  },
+  {
+    id: "object_detection",
+    label: "Object Detection",
+    category: "processing",
+    processor: "jetson",
+    description:
+      "Runs a DNN object detection model (YOLO/SSD) on Jetson Nano GPU. Takes depth camera image and point cloud, publishes detected object bounding boxes and 3D positions.",
+    tip: "Connect /camera/depth/image_raw and /camera/depth/points from the Depth Camera.",
+    outputs: [
+      { id: "detections", topic: "/detections", msgType: "vision_msgs/Detection2DArray" },
+    ],
+    inputs: [
+      { id: "image", topic: "/camera/depth/image_raw", msgType: "sensor_msgs/Image" },
+      { id: "points", topic: "/camera/depth/points", msgType: "sensor_msgs/PointCloud2" },
+    ],
+  },
+  {
+    id: "servo",
+    label: "Servo Controller",
+    category: "actuator",
+    processor: "esp32",
+    description:
+      "Controls pan/tilt servos for the depth camera mount. ESP32 drives servos via PWM based on detection data relayed through micro-ROS.",
+    tip: "Connect /detections through micro-ROS Agent to track detected objects with the camera.",
+    outputs: [],
+    inputs: [
+      { id: "detections_in", topic: "/detections", msgType: "vision_msgs/Detection2DArray" },
+    ],
+  },
+  {
+    id: "rviz",
+    label: "RViz2 Visualizer",
+    category: "processing",
+    processor: "jetson",
+    description:
+      "RViz2 visualization tool. Subscribes to map, transforms, robot model, scan and odometry to display the robot's state in a 3D viewer. Used for debugging and monitoring.",
+    tip: "Connect all visualization topics: /map, /tf, /tf_static, /scan, /robot_description, and /odometry/filtered.",
+    outputs: [],
+    inputs: [
+      { id: "map", topic: "/map", msgType: "nav_msgs/OccupancyGrid" },
+      { id: "tf", topic: "/tf", msgType: "tf2_msgs/TFMessage" },
+      { id: "tf_static", topic: "/tf_static", msgType: "tf2_msgs/TFMessage" },
+      { id: "scan", topic: "/scan", msgType: "sensor_msgs/LaserScan" },
+      { id: "desc", topic: "/robot_description", msgType: "std_msgs/String" },
+      { id: "odom_filtered", topic: "/odometry/filtered", msgType: "nav_msgs/Odometry" },
+    ],
+  },
 ];
 
 const CATEGORIES: { key: NodeDef["category"]; label: string }[] = [
@@ -283,8 +364,15 @@ export function ROS2Simulator() {
   const [simRunning, setSimRunning] = useState(false);
   const [logs, setLogs] = useState<{ text: string; level: LogLevel }[]>([]);
 
+  const [cmdInput, setCmdInput] = useState("");
+  const [cmdHistory, setCmdHistory] = useState<string[]>([]);
+  const [cmdHistIdx, setCmdHistIdx] = useState(-1);
+  const echoRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [echoTopic, setEchoTopic] = useState<string | null>(null);
+
   const canvasRef = useRef<HTMLDivElement>(null);
   const consoleEndRef = useRef<HTMLDivElement>(null);
+  const cmdInputRef = useRef<HTMLInputElement>(null);
 
   /* ── Log helper ── */
   const log = useCallback((text: string, level: LogLevel = "info") => {
@@ -460,6 +548,16 @@ export function ROS2Simulator() {
   /* ── Keyboard shortcuts ── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "c" && e.ctrlKey && echoTopic) {
+        e.preventDefault();
+        if (echoRef.current) {
+          clearInterval(echoRef.current);
+          echoRef.current = null;
+        }
+        setEchoTopic(null);
+        log("^C", "err");
+        return;
+      }
       if (e.key === "Delete" || e.key === "Backspace") {
         if (
           e.target instanceof HTMLInputElement ||
@@ -485,7 +583,7 @@ export function ROS2Simulator() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [selectedId, selectedKind, log]);
+  }, [selectedId, selectedKind, log, echoTopic]);
 
   /* ── Palette drag start ── */
   const onPaletteDown = useCallback(
@@ -651,6 +749,7 @@ export function ROS2Simulator() {
   useEffect(() => {
     return () => {
       if (simRef.current) clearInterval(simRef.current);
+      if (echoRef.current) clearInterval(echoRef.current);
     };
   }, []);
 
@@ -659,16 +758,191 @@ export function ROS2Simulator() {
     else startSim();
   }, [simRunning, startSim, stopSim]);
 
+  /* ── Stop echo ── */
+  const stopEcho = useCallback(() => {
+    if (echoRef.current) {
+      clearInterval(echoRef.current);
+      echoRef.current = null;
+    }
+    setEchoTopic(null);
+  }, []);
+
   /* ── Reset ── */
   const reset = useCallback(() => {
     stopSim();
+    stopEcho();
     setNodes([]);
     setWires([]);
     setSelectedId(null);
     setSelectedKind(null);
     setLogs([]);
     log("[RESET] Canvas cleared", "info");
-  }, [stopSim, log]);
+  }, [stopSim, stopEcho, log]);
+
+  /* ── ROS2 CLI command handler ── */
+  const samples: Record<string, () => string> = useMemo(() => ({
+    "/scan": () =>
+      `  ranges: [${Array.from({ length: 5 }, () => (Math.random() * 3 + 0.2).toFixed(2)).join(", ")}, ...]`,
+    "/odom": () =>
+      `  pose.position: {x: ${(Math.random() * 2).toFixed(2)}, y: ${(Math.random() * 2).toFixed(2)}}`,
+    "/cmd_vel": () =>
+      `  linear.x: ${(Math.random() * 0.5).toFixed(2)}, angular.z: ${(Math.random() * 0.3 - 0.15).toFixed(2)}`,
+    "/imu/data": () =>
+      `  orientation.z: ${(Math.random() * 3.14).toFixed(3)}, angular_vel.z: ${(Math.random() * 0.2).toFixed(3)}`,
+    "/ultrasonic/range": () =>
+      `  range: ${(Math.random() * 2 + 0.1).toFixed(2)} m`,
+    "/map": () =>
+      `  info.resolution: 0.05, width: 384, height: 384`,
+    "/tf": () =>
+      `  frame_id: odom → child: base_link`,
+    "/camera/depth/image_raw": () =>
+      `  encoding: 16UC1, width: 640, height: 480`,
+    "/camera/depth/points": () =>
+      `  width: 640, height: 480, point_step: 16`,
+    "/tf_static": () =>
+      `  frame_id: base_link → child: laser_frame`,
+    "/robot_description": () =>
+      `  <robot name="atsn_bot">...</robot>`,
+    "/cmd_vel_safe": () =>
+      `  linear.x: ${(Math.random() * 0.3).toFixed(2)}, angular.z: ${(Math.random() * 0.2 - 0.1).toFixed(2)}`,
+    "/odometry/filtered": () =>
+      `  pose.position: {x: ${(Math.random() * 2).toFixed(3)}, y: ${(Math.random() * 2).toFixed(3)}}, covariance: [0.01, ...]`,
+    "/detections": () =>
+      `  detections: [{label: "person", score: ${(0.7 + Math.random() * 0.3).toFixed(2)}, bbox: [${Math.floor(Math.random() * 400)}, ${Math.floor(Math.random() * 300)}, 80, 120]}]`,
+  }), []);
+
+  const handleCmd = useCallback((cmd: string) => {
+    const parts = cmd.trim().split(/\s+/);
+    if (parts[0] !== "ros2") {
+      if (cmd.trim() === "help") {
+        log("$ help", "info");
+        log("  ros2 node list          — list active nodes", "data");
+        log("  ros2 topic list         — list active topics", "data");
+        log("  ros2 topic info <topic> — show publishers/subscribers", "data");
+        log("  ros2 topic echo <topic> — stream live messages (Ctrl+C to stop)", "data");
+        log("  ros2 node info <node>   — show node details", "data");
+        log("  clear                   — clear console", "data");
+        return;
+      }
+      if (cmd.trim() === "clear") {
+        setLogs([]);
+        return;
+      }
+      log(`$ ${cmd}`, "info");
+      log(`bash: ${parts[0]}: command not found. Type "help" for commands.`, "err");
+      return;
+    }
+
+    log(`$ ${cmd}`, "info");
+    const sub = parts[1];
+    const action = parts[2];
+    const arg = parts[3];
+
+    const activeTopics = new Map<string, { pubs: string[]; subs: string[] }>();
+    for (const n of nodes) {
+      const def = defById(n.defId);
+      for (const p of def.outputs) {
+        if (!activeTopics.has(p.topic)) activeTopics.set(p.topic, { pubs: [], subs: [] });
+        activeTopics.get(p.topic)!.pubs.push(def.label);
+      }
+      for (const p of def.inputs) {
+        if (!activeTopics.has(p.topic)) activeTopics.set(p.topic, { pubs: [], subs: [] });
+        activeTopics.get(p.topic)!.subs.push(def.label);
+      }
+    }
+
+    if (sub === "node" && action === "list") {
+      if (nodes.length === 0) {
+        log("  (no active nodes)", "warn");
+        return;
+      }
+      for (const n of nodes) {
+        const def = defById(n.defId);
+        log(`  /${def.id}`, "ok");
+      }
+      return;
+    }
+
+    if (sub === "node" && action === "info") {
+      if (!arg) { log("  Usage: ros2 node info <node_name>", "warn"); return; }
+      const name = arg.startsWith("/") ? arg.slice(1) : arg;
+      const found = nodes.filter((n) => defById(n.defId).id === name);
+      if (found.length === 0) {
+        log(`  Node '/${name}' not found. Try 'ros2 node list'.`, "err");
+        return;
+      }
+      const def = defById(found[0].defId);
+      log(`  /${def.id}`, "ok");
+      log(`    Label:     ${def.label}`, "data");
+      log(`    Processor: ${def.processor === "esp32" ? "ESP32 (micro-ROS)" : "Jetson Nano (ROS2)"}`, "data");
+      log(`    Category:  ${def.category}`, "data");
+      if (def.outputs.length > 0) {
+        log(`    Publishers:`, "data");
+        for (const p of def.outputs) log(`      ${p.topic} [${p.msgType}]`, "data");
+      }
+      if (def.inputs.length > 0) {
+        log(`    Subscribers:`, "data");
+        for (const p of def.inputs) log(`      ${p.topic} [${p.msgType}]`, "data");
+      }
+      log(`    ${def.description}`, "data");
+      return;
+    }
+
+    if (sub === "topic" && action === "list") {
+      if (activeTopics.size === 0) {
+        log("  (no active topics)", "warn");
+        return;
+      }
+      const sorted = [...activeTopics.keys()].sort();
+      for (const t of sorted) {
+        const info = activeTopics.get(t)!;
+        log(`  ${t}  (${info.pubs.length} pub, ${info.subs.length} sub)`, "ok");
+      }
+      return;
+    }
+
+    if (sub === "topic" && action === "info") {
+      if (!arg) { log("  Usage: ros2 topic info <topic>", "warn"); return; }
+      const topic = arg.startsWith("/") ? arg : "/" + arg;
+      const info = activeTopics.get(topic);
+      if (!info) {
+        log(`  Topic '${topic}' not found. Try 'ros2 topic list'.`, "err");
+        return;
+      }
+      const allDefs = nodes.map((n) => defById(n.defId));
+      const msgType = allDefs.flatMap((d) => [...d.outputs, ...d.inputs]).find((p) => p.topic === topic)?.msgType ?? "?";
+      log(`  Topic: ${topic}`, "ok");
+      log(`  Type:  ${msgType}`, "data");
+      log(`  Publishers (${info.pubs.length}):`, "data");
+      for (const p of info.pubs) log(`    - ${p}`, "data");
+      log(`  Subscribers (${info.subs.length}):`, "data");
+      for (const s of info.subs) log(`    - ${s}`, "data");
+      return;
+    }
+
+    if (sub === "topic" && action === "echo") {
+      if (!arg) { log("  Usage: ros2 topic echo <topic>", "warn"); return; }
+      const topic = arg.startsWith("/") ? arg : "/" + arg;
+      if (!activeTopics.has(topic)) {
+        log(`  Topic '${topic}' not found. Try 'ros2 topic list'.`, "err");
+        return;
+      }
+      if (!simRunning) {
+        log("  [WARN] Simulation not running — start it first to see data.", "warn");
+      }
+      log(`  Echoing ${topic}... (Ctrl+C to stop)`, "ok");
+      setEchoTopic(topic);
+      const gen = samples[topic];
+      echoRef.current = setInterval(() => {
+        log(`---`, "data");
+        log(`  topic: ${topic}`, "data");
+        if (gen) log(gen(), "data");
+      }, 800);
+      return;
+    }
+
+    log(`  Unknown command. Type "help" for available commands.`, "err");
+  }, [nodes, simRunning, log, samples, stopEcho]);
 
   /* ── Selected item data ── */
   const selectedNode = useMemo(() => {
@@ -1099,9 +1373,17 @@ export function ROS2Simulator() {
           </div>
 
           {/* ── Console ── */}
-          <div className="ros2sim__console">
+          <div
+            className="ros2sim__console"
+            onClick={() => cmdInputRef.current?.focus()}
+          >
             <div className="ros2sim__consoleHead">
-              <span>Console</span>
+              <span>
+                ROS2 Terminal
+                {echoTopic && (
+                  <span className="ros2sim__echoTag">echo: {echoTopic}</span>
+                )}
+              </span>
               <button
                 className="ros2sim__consoleClear"
                 onClick={() => setLogs([])}
@@ -1119,6 +1401,67 @@ export function ROS2Simulator() {
                 </div>
               ))}
               <div ref={consoleEndRef} />
+              {!echoTopic && (
+                <div className="ros2sim__prompt">
+                  <span className="ros2sim__promptSymbol">$&nbsp;</span>
+                  <input
+                    ref={cmdInputRef}
+                    className="ros2sim__promptInput"
+                    value={cmdInput}
+                    onChange={(e) => setCmdInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const cmd = cmdInput.trim();
+                        if (cmd) {
+                          setCmdHistory((prev) => [cmd, ...prev.slice(0, 50)]);
+                          setCmdHistIdx(-1);
+                          handleCmd(cmd);
+                        }
+                        setCmdInput("");
+                      } else if (e.key === "c" && e.ctrlKey) {
+                        e.preventDefault();
+                        setCmdInput("");
+                      } else if (e.key === "l" && e.ctrlKey) {
+                        e.preventDefault();
+                        setLogs([]);
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        if (cmdHistory.length > 0) {
+                          const next = Math.min(cmdHistIdx + 1, cmdHistory.length - 1);
+                          setCmdHistIdx(next);
+                          setCmdInput(cmdHistory[next]);
+                        }
+                      } else if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        if (cmdHistIdx > 0) {
+                          setCmdHistIdx(cmdHistIdx - 1);
+                          setCmdInput(cmdHistory[cmdHistIdx - 1]);
+                        } else {
+                          setCmdHistIdx(-1);
+                          setCmdInput("");
+                        }
+                      }
+                    }}
+                    placeholder="ros2 topic list"
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    autoComplete="off"
+                  />
+                </div>
+              )}
+              {echoTopic && (
+                <div
+                  className="ros2sim__echoStop"
+                  onClick={() => {
+                    stopEcho();
+                    log("^C", "err");
+                  }}
+                >
+                  Press here or Ctrl+C to stop echo
+                </div>
+              )}
             </div>
           </div>
         </div>

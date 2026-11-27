@@ -594,7 +594,7 @@
 /* ── Console ── */
 
 .ros2sim__console {
-  height: 180px;
+  height: 220px;
   flex-shrink: 0;
   border-top: 1px solid var(--atsn-line);
   display: flex;
@@ -647,6 +647,69 @@
 .ros2sim__logLine--warn { color: #fbbf24; }
 .ros2sim__logLine--err { color: #f87171; }
 .ros2sim__logLine--data { color: var(--atsn-dim); }
+
+/* ── Terminal prompt ── */
+
+.ros2sim__prompt {
+  display: flex;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.ros2sim__promptSymbol {
+  color: #4ade80;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ros2sim__promptInput {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--atsn-fg);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  caret-color: #4ade80;
+  padding: 0;
+}
+
+.ros2sim__promptInput::placeholder {
+  color: rgba(255, 255, 255, 0.15);
+}
+
+.ros2sim__echoTag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  animation: pulse-glow 1.5s ease-in-out infinite;
+}
+
+.ros2sim__echoStop {
+  padding: 6px 10px;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.68rem;
+  color: var(--atsn-dim);
+  cursor: pointer;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  transition: background 0.12s, color 0.12s;
+}
+
+.ros2sim__echoStop:hover {
+  background: rgba(248, 113, 113, 0.1);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.3);
+}
 
 /* ── Ghost (palette drag) ── */
 

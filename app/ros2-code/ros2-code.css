@@ -216,6 +216,26 @@
   font-weight: 500;
 }
 
+.rc__solutionBtn {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--atsn-muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+.rc__solutionBtn:hover {
+  background: rgba(201, 169, 98, 0.1);
+  border-color: var(--atsn-accent);
+  color: var(--atsn-accent);
+}
+
 /* ── Editor ── */
 
 .rc__editorWrap {
