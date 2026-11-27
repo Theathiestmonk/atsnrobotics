@@ -357,6 +357,20 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
+.rc__termRunning {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  animation: rc-pulse 1.5s ease-in-out infinite;
+}
+
 .rc__termClear {
   background: none;
   border: none;
@@ -389,6 +403,37 @@
 .rc__termLine--warn { color: #fbbf24; }
 .rc__termLine--err { color: #f87171; }
 .rc__termLine--sys { color: var(--atsn-dim); }
+
+/* ── Prompt ── */
+
+.rc__prompt {
+  display: flex;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.rc__promptSymbol {
+  color: #4ade80;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.rc__promptInput {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--atsn-fg);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  caret-color: #4ade80;
+  padding: 0;
+}
+
+.rc__promptInput::placeholder {
+  color: rgba(255, 255, 255, 0.15);
+}
 
 /* ── Footer ── */
 

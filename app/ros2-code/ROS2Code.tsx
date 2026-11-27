@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import "./ros2-code.css";
 
-/* ── Syntax highlighting (lightweight, no deps) ── */
+/* ── Syntax highlighting ── */
 
 const KW = new Set([
   "import","from","class","def","self","return","if","else","elif",
@@ -85,6 +85,8 @@ interface Lesson {
   desc: string;
   pub: string;
   sub: string;
+  pubFile: string;
+  subFile: string;
   topic: string;
   msgType: string;
   hz: number;
@@ -100,11 +102,13 @@ const LESSONS: Lesson[] = [
     desc: "The minimum viable ROS2 program — publish a string and subscribe to it.",
     pub: DEFAULT_PUB,
     sub: DEFAULT_SUB,
+    pubFile: "publisher.py",
+    subFile: "subscriber.py",
     topic: "chatter",
     msgType: "std_msgs/String",
     hz: 2,
     genMsg: (i) => `Hello ROS2! #${i}`,
-    logPub: (i, msg) => `[INFO] [minimal_pub]: Publishing: ${msg}`,
+    logPub: (_i, msg) => `[INFO] [minimal_pub]: Publishing: ${msg}`,
     logSub: (msg) => `[INFO] [minimal_sub]: Heard: ${msg}`,
   },
   {
@@ -152,6 +156,8 @@ class VelocitySubscriber(Node):
 
 rclpy.init()
 rclpy.spin(VelocitySubscriber())`,
+    pubFile: "vel_publisher.py",
+    subFile: "vel_subscriber.py",
     topic: "cmd_vel",
     msgType: "geometry_msgs/Twist",
     hz: 2,
@@ -214,6 +220,8 @@ class SafetyNode(Node):
 
 rclpy.init()
 rclpy.spin(SafetyNode())`,
+    pubFile: "lidar_node.py",
+    subFile: "safety_node.py",
     topic: "scan",
     msgType: "sensor_msgs/LaserScan",
     hz: 3,
@@ -239,18 +247,166 @@ interface TermLine {
   level: LogLevel;
 }
 
-/* ── Component ── */
+/* ── Interactive Terminal ── */
+
+function Terminal({
+  label,
+  lines,
+  setLines,
+  endRef,
+  running,
+  onRun,
+  onStop,
+  validCmd,
+  hint,
+}: {
+  label: string;
+  lines: TermLine[];
+  setLines: React.Dispatch<React.SetStateAction<TermLine[]>>;
+  endRef: React.RefObject<HTMLDivElement | null>;
+  running: boolean;
+  onRun: () => void;
+  onStop: () => void;
+  validCmd: string;
+  hint: string;
+}) {
+  const [input, setInput] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
+  const [histIdx, setHistIdx] = useState(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleSubmit = useCallback(() => {
+    const cmd = input.trim();
+    if (!cmd) return;
+
+    setHistory((prev) => [cmd, ...prev.slice(0, 50)]);
+    setHistIdx(-1);
+    setLines((prev) => [...prev, { text: `$ ${cmd}`, level: "sys" }]);
+
+    if (cmd === validCmd) {
+      onRun();
+    } else if (cmd === "clear") {
+      setLines([]);
+    } else if (cmd === "ls") {
+      setLines((prev) => [
+        ...prev,
+        { text: validCmd.replace("python3 ", ""), level: "info" },
+      ]);
+    } else if (cmd === "help") {
+      setLines((prev) => [
+        ...prev,
+        { text: `Available commands:`, level: "info" },
+        { text: `  ${validCmd}  — run the program`, level: "info" },
+        { text: `  ls           — list files`, level: "info" },
+        { text: `  clear        — clear terminal`, level: "info" },
+        { text: `  Ctrl+C       — stop running program`, level: "info" },
+      ]);
+    } else {
+      setLines((prev) => [
+        ...prev,
+        { text: `bash: ${cmd.split(" ")[0]}: command not found`, level: "err" },
+        { text: `Type "help" for available commands`, level: "sys" },
+      ]);
+    }
+    setInput("");
+  }, [input, validCmd, onRun, setLines]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSubmit();
+      } else if (e.key === "c" && e.ctrlKey) {
+        e.preventDefault();
+        if (running) {
+          onStop();
+        } else {
+          setLines((prev) => [...prev, { text: `$ ${input}^C`, level: "sys" }]);
+          setInput("");
+        }
+      } else if (e.key === "l" && e.ctrlKey) {
+        e.preventDefault();
+        setLines([]);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (history.length > 0) {
+          const next = Math.min(histIdx + 1, history.length - 1);
+          setHistIdx(next);
+          setInput(history[next]);
+        }
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (histIdx > 0) {
+          const next = histIdx - 1;
+          setHistIdx(next);
+          setInput(history[next]);
+        } else {
+          setHistIdx(-1);
+          setInput("");
+        }
+      }
+    },
+    [handleSubmit, running, onStop, input, history, histIdx, setLines],
+  );
+
+  const focusInput = useCallback(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  return (
+    <div className="rc__terminal" onClick={focusInput}>
+      <div className="rc__termHead">
+        <span>
+          {label}
+          {running && <span className="rc__termRunning">running</span>}
+        </span>
+        <button className="rc__termClear" onClick={() => setLines([])}>
+          Clear
+        </button>
+      </div>
+      <div className="rc__termBody" onClick={focusInput}>
+        {lines.map((l, i) => (
+          <div key={i} className={`rc__termLine rc__termLine--${l.level}`}>
+            {l.text}
+          </div>
+        ))}
+        <div ref={endRef} />
+        {!running && (
+          <div className="rc__prompt">
+            <span className="rc__promptSymbol">$&nbsp;</span>
+            <input
+              ref={inputRef}
+              className="rc__promptInput"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={hint}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              autoComplete="off"
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Main Component ── */
 
 export function ROS2Code() {
   const [lessonIdx, setLessonIdx] = useState(0);
   const [pubCode, setPubCode] = useState(LESSONS[0].pub);
   const [subCode, setSubCode] = useState(LESSONS[0].sub);
-  const [running, setRunning] = useState(false);
+  const [pubRunning, setPubRunning] = useState(false);
+  const [subRunning, setSubRunning] = useState(false);
   const [pubLines, setPubLines] = useState<TermLine[]>([]);
   const [subLines, setSubLines] = useState<TermLine[]>([]);
   const [msgCount, setMsgCount] = useState(0);
 
-  const simRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pubSimRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const subSimRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const countRef = useRef(0);
   const pubEndRef = useRef<HTMLDivElement>(null);
   const subEndRef = useRef<HTMLDivElement>(null);
@@ -265,12 +421,86 @@ export function ROS2Code() {
     subEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [subLines]);
 
-  const switchLesson = useCallback((idx: number) => {
-    if (simRef.current) {
-      clearInterval(simRef.current);
-      simRef.current = null;
+  const stopPub = useCallback(() => {
+    if (pubSimRef.current) {
+      clearInterval(pubSimRef.current);
+      pubSimRef.current = null;
     }
-    setRunning(false);
+    setPubRunning(false);
+    setPubLines((prev) => [
+      ...prev,
+      { text: "^C KeyboardInterrupt", level: "err" },
+      { text: "Process finished.", level: "sys" },
+    ]);
+  }, []);
+
+  const stopSub = useCallback(() => {
+    if (subSimRef.current) {
+      clearInterval(subSimRef.current);
+      subSimRef.current = null;
+    }
+    setSubRunning(false);
+    setSubLines((prev) => [
+      ...prev,
+      { text: "^C KeyboardInterrupt", level: "err" },
+      { text: "Process finished.", level: "sys" },
+    ]);
+  }, []);
+
+  const runPub = useCallback(() => {
+    const l = LESSONS[lessonIdx];
+    countRef.current = 0;
+    setMsgCount(0);
+    setPubRunning(true);
+    setPubLines((prev) => [
+      ...prev,
+      { text: `Initializing ROS2 node 'minimal_pub'...`, level: "sys" },
+    ]);
+
+    pubSimRef.current = setInterval(() => {
+      const i = countRef.current;
+      const msg = l.genMsg(i);
+      const pubLog = l.logPub(i, msg);
+
+      setPubLines((prev) => [
+        ...prev.slice(-150),
+        { text: pubLog, level: "info" },
+      ]);
+
+      if (subSimRef.current) {
+        setTimeout(() => {
+          const subLog = l.logSub(msg);
+          const isWarn = subLog.startsWith("[WARN]");
+          setSubLines((prev) => [
+            ...prev.slice(-150),
+            { text: subLog, level: isWarn ? "warn" : "info" },
+          ]);
+        }, 80 + Math.random() * 60);
+      }
+
+      countRef.current++;
+      setMsgCount(countRef.current);
+    }, 1000 / l.hz);
+  }, [lessonIdx]);
+
+  const runSub = useCallback(() => {
+    setSubRunning(true);
+    setSubLines((prev) => [
+      ...prev,
+      { text: `Initializing ROS2 node 'minimal_sub'...`, level: "sys" },
+      { text: `Subscribed to /${LESSONS[lessonIdx].topic}`, level: "sys" },
+      { text: `Waiting for messages...`, level: "sys" },
+    ]);
+    subSimRef.current = setInterval(() => {}, 100000);
+  }, [lessonIdx]);
+
+  const switchLesson = useCallback((idx: number) => {
+    if (pubSimRef.current) clearInterval(pubSimRef.current);
+    if (subSimRef.current) clearInterval(subSimRef.current);
+    pubSimRef.current = null;
+    subSimRef.current = null;
+    setPubRunning(false);
+    setSubRunning(false);
     setPubLines([]);
     setSubLines([]);
     setMsgCount(0);
@@ -280,59 +510,14 @@ export function ROS2Code() {
     setSubCode(LESSONS[idx].sub);
   }, []);
 
-  const run = useCallback(() => {
-    const l = LESSONS[lessonIdx];
-    setPubLines([{ text: `$ python3 publisher.py`, level: "sys" }]);
-    setSubLines([{ text: `$ python3 subscriber.py`, level: "sys" }]);
-    setMsgCount(0);
-    countRef.current = 0;
-    setRunning(true);
-
-    simRef.current = setInterval(() => {
-      const i = countRef.current;
-      const msg = l.genMsg(i);
-      const pubLog = l.logPub(i, msg);
-      const subLog = l.logSub(msg);
-      const isWarn = subLog.startsWith("[WARN]");
-
-      setPubLines((prev) => [
-        ...prev.slice(-150),
-        { text: pubLog, level: "info" },
-      ]);
-
-      setTimeout(() => {
-        setSubLines((prev) => [
-          ...prev.slice(-150),
-          { text: subLog, level: isWarn ? "warn" : "info" },
-        ]);
-      }, 120);
-
-      countRef.current++;
-      setMsgCount(countRef.current);
-    }, 1000 / l.hz);
-  }, [lessonIdx]);
-
-  const stop = useCallback(() => {
-    if (simRef.current) {
-      clearInterval(simRef.current);
-      simRef.current = null;
-    }
-    setRunning(false);
-    setPubLines((prev) => [
-      ...prev,
-      { text: "^C KeyboardInterrupt", level: "err" },
-    ]);
-    setSubLines((prev) => [
-      ...prev,
-      { text: "^C KeyboardInterrupt", level: "err" },
-    ]);
-  }, []);
-
   useEffect(() => {
     return () => {
-      if (simRef.current) clearInterval(simRef.current);
+      if (pubSimRef.current) clearInterval(pubSimRef.current);
+      if (subSimRef.current) clearInterval(subSimRef.current);
     };
   }, []);
+
+  const bothRunning = pubRunning && subRunning;
 
   return (
     <div className="rc">
@@ -347,20 +532,22 @@ export function ROS2Code() {
             /{lesson.topic}
             <span className="rc__topicType">{lesson.msgType}</span>
           </span>
-          {running && (
+          {bothRunning && (
             <span className="rc__msgCounter">{msgCount} msgs</span>
           )}
         </div>
         <div className="rc__toolbarActions">
-          {!running ? (
-            <button className="rc__btn rc__btn--run" onClick={run}>
-              Run
+          {pubRunning || subRunning ? (
+            <button
+              className="rc__btn rc__btn--stop"
+              onClick={() => {
+                if (pubRunning) stopPub();
+                if (subRunning) stopSub();
+              }}
+            >
+              Stop All
             </button>
-          ) : (
-            <button className="rc__btn rc__btn--stop" onClick={stop}>
-              Stop
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -387,7 +574,7 @@ export function ROS2Code() {
           <div className="rc__paneHead rc__paneHead--pub">
             <span className="rc__dot rc__dot--pub" />
             Publisher (Python)
-            <span className="rc__fileTag">publisher.py</span>
+            <span className="rc__fileTag">{lesson.pubFile}</span>
           </div>
           <div className="rc__editorWrap">
             <div className="rc__lineNums">
@@ -409,30 +596,22 @@ export function ROS2Code() {
               dangerouslySetInnerHTML={{ __html: highlight(pubCode) + "\n" }}
             />
           </div>
-          <div className="rc__terminal">
-            <div className="rc__termHead">
-              Terminal 1
-              <button
-                className="rc__termClear"
-                onClick={() => setPubLines([])}
-              >
-                Clear
-              </button>
-            </div>
-            <div className="rc__termBody">
-              {pubLines.map((l, i) => (
-                <div key={i} className={`rc__termLine rc__termLine--${l.level}`}>
-                  {l.text}
-                </div>
-              ))}
-              <div ref={pubEndRef} />
-            </div>
-          </div>
+          <Terminal
+            label="Terminal 1"
+            lines={pubLines}
+            setLines={setPubLines}
+            endRef={pubEndRef}
+            running={pubRunning}
+            onRun={runPub}
+            onStop={stopPub}
+            validCmd={`python3 ${lesson.pubFile}`}
+            hint={`python3 ${lesson.pubFile}`}
+          />
         </div>
 
         {/* Wire visual */}
         <div className="rc__wire">
-          <div className={`rc__wireLine${running ? " rc__wireLine--active" : ""}`} />
+          <div className={`rc__wireLine${bothRunning ? " rc__wireLine--active" : ""}`} />
           <div className="rc__wireLabel">/{lesson.topic}</div>
         </div>
 
@@ -441,7 +620,7 @@ export function ROS2Code() {
           <div className="rc__paneHead rc__paneHead--sub">
             <span className="rc__dot rc__dot--sub" />
             Subscriber (Python)
-            <span className="rc__fileTag">subscriber.py</span>
+            <span className="rc__fileTag">{lesson.subFile}</span>
           </div>
           <div className="rc__editorWrap">
             <div className="rc__lineNums">
@@ -463,32 +642,25 @@ export function ROS2Code() {
               dangerouslySetInnerHTML={{ __html: highlight(subCode) + "\n" }}
             />
           </div>
-          <div className="rc__terminal">
-            <div className="rc__termHead">
-              Terminal 2
-              <button
-                className="rc__termClear"
-                onClick={() => setSubLines([])}
-              >
-                Clear
-              </button>
-            </div>
-            <div className="rc__termBody">
-              {subLines.map((l, i) => (
-                <div key={i} className={`rc__termLine rc__termLine--${l.level}`}>
-                  {l.text}
-                </div>
-              ))}
-              <div ref={subEndRef} />
-            </div>
-          </div>
+          <Terminal
+            label="Terminal 2"
+            lines={subLines}
+            setLines={setSubLines}
+            endRef={subEndRef}
+            running={subRunning}
+            onRun={runSub}
+            onStop={stopSub}
+            validCmd={`python3 ${lesson.subFile}`}
+            hint={`python3 ${lesson.subFile}`}
+          />
         </div>
       </div>
 
       {/* Footer hint */}
       <div className="rc__footer">
-        Run in two terminals: <code>python3 publisher.py</code> and{" "}
-        <code>python3 subscriber.py</code>
+        Type <code>python3 {lesson.pubFile}</code> in Terminal 1 and{" "}
+        <code>python3 {lesson.subFile}</code> in Terminal 2 — then{" "}
+        <code>Ctrl+C</code> to stop. Try <code>help</code> or <code>ls</code>.
       </div>
     </div>
   );
