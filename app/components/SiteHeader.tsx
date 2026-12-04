@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { label: "News & Events", href: "/updates" },
   { label: "Simulator", href: "/ros2-simulator" },
   { label: "Code Lab", href: "/ros2-code" },
+  { label: "Autonomy Lab", href: "/autonomy-lab" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ] as const;
