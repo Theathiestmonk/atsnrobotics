@@ -10,7 +10,7 @@ const PAGES = [
   { src: "/brochure-pages/page-4.png", alt: "ATSN Robotics Brochure — Page 4" },
 ];
 
-function BrochurePage({ src, alt }: { src: string; alt: string }) {
+function BrochurePage({ src, alt, priority }: { src: string; alt: string; priority?: boolean }) {
   const [loaded, setLoaded] = useState(false);
 
   return (
@@ -21,8 +21,9 @@ function BrochurePage({ src, alt }: { src: string; alt: string }) {
         className="brochure__pageImg"
         src={src}
         alt={alt}
-        loading="lazy"
-        decoding="async"
+        loading={priority ? "eager" : "lazy"}
+        decoding={priority ? "sync" : "async"}
+        fetchPriority={priority ? "high" : "low"}
         onLoad={() => setLoaded(true)}
       />
     </div>
@@ -46,7 +47,7 @@ export function BrochureView() {
 
         <div className="brochure__pages">
           {PAGES.map(({ src, alt }, i) => (
-            <BrochurePage key={i} src={src} alt={alt} />
+            <BrochurePage key={i} src={src} alt={alt} priority={i === 0} />
           ))}
         </div>
 
