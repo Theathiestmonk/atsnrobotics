@@ -10,7 +10,17 @@ const PAGES = [
   { src: "/brochure-pages/page-4.png", alt: "ATSN Robotics Brochure — Page 4" },
 ];
 
-function BrochurePage({ src, alt, priority }: { src: string; alt: string; priority?: boolean }) {
+function BrochurePage({
+  src,
+  alt,
+  priority,
+  onLoad,
+}: {
+  src: string;
+  alt: string;
+  priority?: boolean;
+  onLoad?: () => void;
+}) {
   const [loaded, setLoaded] = useState(false);
 
   return (
@@ -23,14 +33,18 @@ function BrochurePage({ src, alt, priority }: { src: string; alt: string; priori
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         decoding={priority ? "sync" : "async"}
-        fetchPriority={priority ? "high" : "low"}
-        onLoad={() => setLoaded(true)}
+        fetchPriority={priority ? "high" : undefined}
+        onLoad={() => {
+          setLoaded(true);
+          onLoad?.();
+        }}
       />
     </div>
   );
 }
 
 export function BrochureView() {
+  const [firstLoaded, setFirstLoaded] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
 
@@ -46,9 +60,19 @@ export function BrochureView() {
         <h1 className="brochure__heading">Our Brochure</h1>
 
         <div className="brochure__pages">
-          {PAGES.map(({ src, alt }, i) => (
-            <BrochurePage key={i} src={src} alt={alt} priority={i === 0} />
-          ))}
+          {/* Page 1 always rendered with priority */}
+          <BrochurePage
+            src={PAGES[0].src}
+            alt={PAGES[0].alt}
+            priority
+            onLoad={() => setFirstLoaded(true)}
+          />
+
+          {/* Pages 2-4 only mount after page 1 loads */}
+          {firstLoaded &&
+            PAGES.slice(1).map(({ src, alt }, i) => (
+              <BrochurePage key={i + 1} src={src} alt={alt} />
+            ))}
         </div>
 
         <div className="brochure__actions">
