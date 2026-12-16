@@ -1,5 +1,6 @@
 import { createPageMetadata } from "./lib/seo";
 import { HomeExperience } from "./components/HomeExperience";
+import { BrochurePopup } from "./components/BrochurePopup";
 
 export const metadata = createPageMetadata({
   title: "Autonomous Service & Delivery Robots for Hotels, Restaurants & Venues",
@@ -21,5 +22,10 @@ export const metadata = createPageMetadata({
 });
 
 export default function Home() {
-  return <HomeExperience />;
+  return (
+    <>
+      <HomeExperience />
+      <BrochurePopup />
+    </>
+  );
 }

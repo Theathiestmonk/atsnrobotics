@@ -1,0 +1,313 @@
+/* ── Home page brochure popup ── */
+.bpop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 5, 6, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.bpop--visible {
+  opacity: 1;
+}
+
+.bpop__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(2rem, 4vw, 3rem);
+  width: 100%;
+  max-width: 900px;
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(2.5rem, 5vw, 3.5rem);
+  background: #0f0f10;
+  color: #f5f5f5;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  transform: translateY(16px) scale(0.98);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.bpop--visible .bpop__card {
+  transform: none;
+}
+
+.bpop__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: rgba(245, 245, 245, 0.7);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.bpop__close:hover {
+  color: #f5f5f5;
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: rotate(90deg);
+}
+
+.bpop__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ── Fanned page stack ──
+   The box reserves room for the fully spread (hover) fan, so rotated
+   sheets never spill into the text column. */
+.bpop__stack {
+  --sheet-w: 230px;
+  --fan-x: 12px;   /* per-sheet shift at rest */
+  --fan-r: 3deg;   /* per-sheet rotation at rest */
+  --fan-x-h: 18px; /* per-sheet shift on hover */
+  --fan-r-h: 5deg; /* per-sheet rotation on hover */
+  position: relative;
+  flex: 0 0 auto;
+  width: calc(var(--sheet-w) * 1.7 + 10px);
+  height: calc(var(--sheet-w) * 2373 / 1677 + 20px);
+}
+
+.bpop__sheet {
+  --o: 0;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: var(--sheet-w);
+  aspect-ratio: 1677 / 2373;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transform-origin: bottom left;
+  transform: translateX(calc(var(--o) * var(--fan-x))) rotate(calc(var(--o) * var(--fan-r)));
+  filter: brightness(calc(1 - var(--o) * 0.12));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.3s ease;
+}
+
+/* Spread the fan on hover */
+.bpop__stack:hover .bpop__sheet {
+  transform: translateX(calc(var(--o) * var(--fan-x-h))) rotate(calc(var(--o) * var(--fan-r-h)));
+}
+
+.bpop__stack:hover .bpop__sheet--front,
+.bpop__sheet--front:focus-visible {
+  transform: translateY(-6px) rotate(-1.5deg);
+}
+
+.bpop__sheet:focus-visible {
+  outline: 2px solid #c9a962;
+  outline-offset: 3px;
+}
+
+.bpop__sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ── Text + actions ── */
+.bpop__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.bpop__eyebrow {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #c9a962;
+}
+
+.bpop__title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.bpop__text {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(245, 245, 245, 0.7);
+}
+
+.bpop__meta {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.8rem;
+  color: rgba(245, 245, 245, 0.45);
+}
+
+.bpop__actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.bpop__download,
+.bpop__view {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: background 0.25s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.bpop__download svg,
+.bpop__view svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.bpop__download {
+  color: #0a0a0b;
+  background: #f5f5f5;
+}
+
+.bpop__download:hover {
+  background: #c9a962;
+  transform: translateY(-2px);
+}
+
+.bpop__download--active,
+.bpop__download--active:hover {
+  background: #c9a962;
+  transform: none;
+  pointer-events: none;
+}
+
+.bpop__spinner {
+  animation: bpop-spin 0.8s linear infinite;
+}
+
+@keyframes bpop-spin {
+  to { transform: rotate(360deg); }
+}
+
+.bpop__view {
+  color: #f5f5f5;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.bpop__view:hover {
+  border-color: #c9a962;
+  color: #c9a962;
+  transform: translateY(-2px);
+}
+
+/* ── Tablet / mobile: stack above text ── */
+@media (max-width: 780px) {
+  .bpop__card {
+    flex-direction: column;
+    gap: 1.75rem;
+    max-width: 480px;
+    padding: 3.5rem 1.5rem 2.25rem;
+    text-align: center;
+  }
+
+  .bpop__stack {
+    --sheet-w: 190px;
+    /* Nudge left so the right-leaning fan reads as visually centred */
+    margin-left: calc(var(--sheet-w) * -0.15);
+  }
+
+  .bpop__body {
+    width: 100%;
+  }
+
+  .bpop__meta {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .bpop {
+    padding: 12px;
+  }
+
+  .bpop__card {
+    max-height: calc(100dvh - 24px);
+    padding: 3.25rem 1.25rem 1.75rem;
+    border-radius: 16px;
+  }
+
+  .bpop__stack {
+    --sheet-w: 155px;
+  }
+
+  .bpop__actions {
+    flex-direction: column;
+  }
+}
+
+/* Short landscape phones: keep side-by-side but shrink the stack */
+@media (max-height: 520px) and (min-width: 560px) {
+  .bpop__card {
+    flex-direction: row;
+    max-width: 760px;
+    padding: 1.75rem 2rem;
+    text-align: left;
+  }
+
+  .bpop__stack {
+    --sheet-w: 130px;
+    margin-left: 0;
+  }
+
+  .bpop__meta {
+    justify-content: flex-start;
+  }
+
+  .bpop__actions {
+    flex-direction: row;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bpop,
+  .bpop__card,
+  .bpop__sheet {
+    transition: none;
+  }
+}

@@ -4,10 +4,10 @@ import { useCallback, useRef, useState } from "react";
 import "./brochure.css";
 
 const PAGES = [
-  { src: "/brochure-pages/page-1.png", alt: "ATSN Robotics Brochure — Page 1" },
-  { src: "/brochure-pages/page-2.png", alt: "ATSN Robotics Brochure — Page 2" },
-  { src: "/brochure-pages/page-3.png", alt: "ATSN Robotics Brochure — Page 3" },
-  { src: "/brochure-pages/page-4.png", alt: "ATSN Robotics Brochure — Page 4" },
+  { src: "/brochure-pages/page-1.png", alt: "ATSN Robotics Brochure, Page 1" },
+  { src: "/brochure-pages/page-2.png", alt: "ATSN Robotics Brochure, Page 2" },
+  { src: "/brochure-pages/page-3.png", alt: "ATSN Robotics Brochure, Page 3" },
+  { src: "/brochure-pages/page-4.png", alt: "ATSN Robotics Brochure, Page 4" },
 ];
 
 function BrochurePage({
@@ -79,7 +79,7 @@ export function BrochureView() {
           <a
             className={`brochure__download${downloading ? " brochure__download--active" : ""}`}
             href="/brochure.pdf"
-            download="ATSN_Robotics_Brochure.pdf"
+            download="ATSN_Robotics_Company_Profile.pdf"
             onClick={handleDownload}
           >
             <span className="brochure__downloadIcon">
