@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import localFont from "next/font/local";
 import { AutonomyLab } from "./AutonomyLab";
 
-const roboto = Roboto({ subsets: ["latin"], weight: ["300", "400", "500", "700"], variable: "--al-font" });
+// Self-hosted so builds never depend on fetching from Google Fonts
+const roboto = localFont({
+  src: "../fonts/Roboto-Variable.woff2",
+  weight: "100 900",
+  variable: "--al-font",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Autonomy Lab: Robotics Simulations for Students",
