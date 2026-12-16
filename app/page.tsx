@@ -2,6 +2,9 @@ import { createPageMetadata } from "./lib/seo";
 import { HomeExperience } from "./components/HomeExperience";
 import { BrochurePopup } from "./components/BrochurePopup";
 
+// Re-render every 5 minutes so event "Live now" badges stay current
+export const revalidate = 300;
+
 export const metadata = createPageMetadata({
   title: "Autonomous Service & Delivery Robots for Hotels, Restaurants & Venues",
   description:

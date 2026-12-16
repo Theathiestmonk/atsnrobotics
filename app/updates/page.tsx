@@ -2,6 +2,7 @@ import Image from "next/image";
 import { createPageMetadata } from "../lib/seo";
 import { BlurText } from "../components/BlurText";
 import { ScrollReveal } from "../components/ScrollReveal";
+import { getEventPhase, sortEvents } from "../lib/event-status";
 
 export const metadata = createPageMetadata({
   title: "News & Events",
@@ -10,19 +11,21 @@ export const metadata = createPageMetadata({
   path: "/updates",
 });
 
-function getStatus(start: Date, end: Date): { tag: string; liveColor: string; isLive: boolean; isPast: boolean } {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  if (now >= start && now <= end) return { tag: "Live now", liveColor: "#22c55e", isLive: true, isPast: false };
-  if (now > end) return { tag: "Past event", liveColor: "rgba(255,255,255,0.3)", isLive: false, isPast: true };
-  return { tag: "Upcoming", liveColor: "", isLive: false, isPast: false };
+// Re-render every 5 minutes so "Live now" / "Past event" flip on the right day
+export const revalidate = 300;
+
+function getStatus(start: string, end: string): { tag: string; isLive: boolean; isPast: boolean } {
+  const phase = getEventPhase(start, end);
+  if (phase === "live") return { tag: "Live now", isLive: true, isPast: false };
+  if (phase === "past") return { tag: "Past event", isLive: false, isPast: true };
+  return { tag: "Upcoming", isLive: false, isPast: false };
 }
 
 const EVENTS = [
   {
     baseColor: "#c9a962",
-    start: new Date("2026-11-27"),
-    end: new Date("2026-11-29"),
+    start: "2026-11-27",
+    end: "2026-11-29",
     logo: null,
     logoAlt: null,
     organizer: "Tech EXPO Gujarat · Gujarat University, Ahmedabad",
@@ -40,8 +43,8 @@ const EVENTS = [
   },
   {
     baseColor: "#22d3ee",
-    start: new Date("2026-12-16"),
-    end: new Date("2026-12-18"),
+    start: "2026-12-16",
+    end: "2026-12-18",
     logo: null,
     logoAlt: null,
     organizer: "Techfest · IIT Bombay, Mumbai",
@@ -59,8 +62,8 @@ const EVENTS = [
   },
   {
     baseColor: "#fb923c",
-    start: new Date("2027-02-02"),
-    end: new Date("2027-02-04"),
+    start: "2027-02-02",
+    end: "2027-02-04",
     logo: null,
     logoAlt: null,
     organizer: "WOHXpo · Nesco Hall 5, Goregaon, Mumbai",
@@ -78,8 +81,8 @@ const EVENTS = [
   },
   {
     baseColor: "rgba(255,255,255,0.3)",
-    start: new Date("2026-10-31"),
-    end: new Date("2026-11-01"),
+    start: "2026-10-31",
+    end: "2026-11-01",
     logo: "/amalthea-logo.png",
     logoAlt: "Amalthea IIT Gandhinagar",
     organizer: "Amalthea Tech Expo · IIT Gandhinagar",
@@ -115,8 +118,8 @@ export default function UpdatesPage() {
             Events 2026 – 2027
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-            {EVENTS.map((event) => {
-              const { tag, liveColor, isLive, isPast } = getStatus(event.start, event.end);
+            {sortEvents(EVENTS).map((event) => {
+              const { tag, isLive, isPast } = getStatus(event.start, event.end);
               const tagColor = isLive ? "#22c55e" : isPast ? "rgba(255,255,255,0.3)" : event.baseColor;
               const cardBorder = isLive ? "rgba(34,197,94,0.35)" : isPast ? "rgba(255,255,255,0.08)" : `${event.baseColor}40`;
               const cardBg = isLive ? "linear-gradient(145deg, rgba(34,197,94,0.1), rgba(255,255,255,0.02))" : isPast ? "linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))" : `linear-gradient(145deg, ${event.baseColor}0f, rgba(255,255,255,0.02))`;

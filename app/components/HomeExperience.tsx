@@ -4,6 +4,55 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import styles from "./HomeExperience.module.css";
+import { getEventPhase, sortEvents } from "../lib/event-status";
+
+const HOME_EVENTS: {
+  start: string;
+  end: string;
+  logo: string;
+  logoAlt: string;
+  organizer: string;
+  title: string;
+  description: string;
+  highlights?: string[];
+  status: string;
+}[] = [
+  {
+    start: "2026-11-27",
+    end: "2026-11-29",
+    logo: "/tech-expo-gujarat.png",
+    logoAlt: "Tech EXPO Gujarat",
+    organizer: "Tech EXPO Gujarat · Gujarat University, Ahmedabad",
+    title: "Tech EXPO Gujarat 2026",
+    description:
+      "We're bringing the full Argo series to Tech EXPO Gujarat 2026. See Argo Sonic, Flex, and Influence live  -  come meet the team.",
+    highlights: ["Argo Sonic", "Argo Flex", "Argo Influence"],
+    status: "Nov 27 – 29, 2026 · Ahmedabad",
+  },
+  {
+    start: "2026-12-16",
+    end: "2026-12-18",
+    logo: "/iit-bombay.png",
+    logoAlt: "IIT Bombay",
+    organizer: "Techfest · IIT Bombay, Mumbai",
+    title: "Techfest 2026",
+    description:
+      "Argo Sonic and Argo Influence at one of India's largest tech festivals. Live demos for students and engineers.",
+    highlights: ["Argo Sonic", "Argo Influence", "Live Demos"],
+    status: "Dec 16 – 18, 2026 · IIT Bombay",
+  },
+  {
+    start: "2027-02-02",
+    end: "2027-02-04",
+    logo: "/woh-expo.png",
+    logoAlt: "World of Hospitality",
+    organizer: "WOHXpo · Nesco Hall 5, Goregaon, Mumbai",
+    title: "WOHXpo 2027",
+    description:
+      "Argo Sonic and Argo Influence live for hospitality professionals. Demo and custom quotes on site.",
+    status: "Feb 2 – 4, 2027 · Mumbai",
+  },
+];
 import { UPDATE_PREVIEWS } from "../lib/update-previews";
 
 const ROBOTS = [
@@ -358,97 +407,41 @@ export function HomeExperience() {
           </div>
 
           <div className={styles.updatesGrid}>
-            {/* Featured event  -  Tech EXPO Gujarat (soonest) */}
-            {(() => {
-              const now = new Date(); now.setHours(0,0,0,0);
-              const s = new Date("2026-11-27"), e = new Date("2026-11-29");
-              const live = now >= s && now <= e;
+            {/* Live event first, then upcoming, then past  -  first card is featured */}
+            {sortEvents(HOME_EVENTS).map((ev, i) => {
+              const phase = getEventPhase(ev.start, ev.end);
+              const badgeClass =
+                phase === "live" ? styles.updatesBadgeLive : phase === "past" ? styles.updatesBadgePast : styles.updatesBadge;
+              const badgeText = phase === "live" ? "● Live now" : phase === "past" ? "Past event" : "Upcoming";
               return (
-              <article
-                className={`${styles.updatesCard} ${styles.updatesCardFeatured} ${revealClass("update-0")}`}
-                data-home-reveal="update-0"
-                style={{ "--robot-index": 0 } as React.CSSProperties}
-              >
-              <div className={styles.updatesCardLogo}>
-                <Image src="/tech-expo-gujarat.png" alt="Tech EXPO Gujarat" width={52} height={52} className={styles.updatesEventLogo} />
-              </div>
-              <div className={styles.updatesCardBody}>
-                <div className={styles.updatesCardTop}>
-                  <span className={live ? styles.updatesBadgeLive : styles.updatesBadge}>{live ? "● Live now" : "Upcoming"}</span>
-                </div>
-                <p className={styles.updatesOrganizer}>Tech EXPO Gujarat · Gujarat University, Ahmedabad</p>
-                <h3>Tech EXPO Gujarat 2026</h3>
-                <p className={styles.updatesDescription}>
-                  We're bringing the full Argo series to Tech EXPO Gujarat 2026. See Argo Sonic, Flex, and Influence live  -  come meet the team.
-                </p>
-                <div className={styles.updatesHighlights}>
-                  <span>Argo Sonic</span>
-                  <span>Argo Flex</span>
-                  <span>Argo Influence</span>
-                </div>
-                <span className={styles.updatesStatus}>Nov 27 – 29, 2026 · Ahmedabad</span>
-              </div>
-            </article>
-            );
-            })()}
-
-            {/* Second event  -  Techfest */}
-            {(() => {
-              const now = new Date(); now.setHours(0,0,0,0);
-              const s = new Date("2026-12-16"), e = new Date("2026-12-18");
-              const live = now >= s && now <= e;
-              return (
-              <article
-                className={`${styles.updatesCard} ${revealClass("update-1")}`}
-                data-home-reveal="update-1"
-                style={{ "--robot-index": 1 } as React.CSSProperties}
-              >
-              <div className={styles.updatesCardLogo}>
-                <Image src="/iit-bombay.png" alt="IIT Bombay" width={52} height={52} className={styles.updatesEventLogo} />
-              </div>
-              <div className={styles.updatesCardBody}>
-                <div className={styles.updatesCardTop}>
-                  <span className={live ? styles.updatesBadgeLive : styles.updatesBadge}>{live ? "● Live now" : "Upcoming"}</span>
-                </div>
-                <p className={styles.updatesOrganizer}>Techfest · IIT Bombay, Mumbai</p>
-                <h3>Techfest 2026</h3>
-                <p className={styles.updatesDescription}>
-                  Argo Sonic and Argo Influence at one of India's largest tech festivals. Live demos for students and engineers.
-                </p>
-                <span className={styles.updatesStatus}>Dec 16 – 18, 2026 · IIT Bombay</span>
-              </div>
-            </article>
+                <article
+                  key={ev.title}
+                  className={`${styles.updatesCard} ${i === 0 ? styles.updatesCardFeatured : ""} ${phase === "live" ? styles.updatesCardLive : ""} ${revealClass(`update-${i}`)}`}
+                  data-home-reveal={`update-${i}`}
+                  style={{ "--robot-index": i } as React.CSSProperties}
+                >
+                  <div className={styles.updatesCardLogo}>
+                    <Image src={ev.logo} alt={ev.logoAlt} width={52} height={52} className={styles.updatesEventLogo} />
+                  </div>
+                  <div className={styles.updatesCardBody}>
+                    <div className={styles.updatesCardTop}>
+                      <span className={badgeClass} suppressHydrationWarning>{badgeText}</span>
+                    </div>
+                    <p className={styles.updatesOrganizer}>{ev.organizer}</p>
+                    <h3>{ev.title}</h3>
+                    <p className={styles.updatesDescription}>{ev.description}</p>
+                    {ev.highlights && (
+                      <div className={styles.updatesHighlights}>
+                        {ev.highlights.map((h) => (
+                          <span key={h}>{h}</span>
+                        ))}
+                      </div>
+                    )}
+                    <span className={styles.updatesStatus}>{ev.status}</span>
+                  </div>
+                </article>
               );
-            })()}
-
-            {/* Third event  -  WOHXpo */}
-            {(() => {
-              const now = new Date(); now.setHours(0,0,0,0);
-              const s = new Date("2027-02-02"), e = new Date("2027-02-04");
-              const live = now >= s && now <= e;
-              return (
-              <article
-                className={`${styles.updatesCard} ${revealClass("update-2")}`}
-                data-home-reveal="update-2"
-                style={{ "--robot-index": 2 } as React.CSSProperties}
-              >
-              <div className={styles.updatesCardLogo}>
-                <Image src="/woh-expo.png" alt="World of Hospitality" width={52} height={52} className={styles.updatesEventLogo} />
-              </div>
-              <div className={styles.updatesCardBody}>
-                <div className={styles.updatesCardTop}>
-                  <span className={live ? styles.updatesBadgeLive : styles.updatesBadge}>{live ? "● Live now" : "Upcoming"}</span>
-                </div>
-                <p className={styles.updatesOrganizer}>WOHXpo · Nesco Hall 5, Goregaon, Mumbai</p>
-                <h3>WOHXpo 2027</h3>
-                <p className={styles.updatesDescription}>
-                  Argo Sonic and Argo Influence live for hospitality professionals. Demo and custom quotes on site.
-                </p>
-                <span className={styles.updatesStatus}>Feb 2 – 4, 2027 · Mumbai</span>
-              </div>
-            </article>
-              );
-            })()}
+            })}
           </div>
 
           <Link className={styles.updatesLink} href="/updates">
