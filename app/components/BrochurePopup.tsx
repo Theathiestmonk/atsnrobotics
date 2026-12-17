@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./BrochurePopup.css";
+import { BROCHURE_FILENAME, BROCHURE_URL } from "../lib/brochure";
 
 const SEEN_KEY = "atsn-brochure-popup-seen";
 const SHOW_DELAY_MS = 0;
@@ -143,8 +144,8 @@ export function BrochurePopup() {
           <div className="bpop__actions">
             <a
               className={`bpop__download${downloading ? " bpop__download--active" : ""}`}
-              href="/brochure.pdf"
-              download="ATSN_Robotics_Company_Profile.pdf"
+              href={BROCHURE_URL}
+              download={BROCHURE_FILENAME}
               onClick={handleDownload}
             >
               {downloading ? (

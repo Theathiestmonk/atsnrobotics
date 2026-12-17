@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import "./brochure.css";
+import { BROCHURE_FILENAME, BROCHURE_URL } from "../lib/brochure";
 
 const PAGES = [
   { src: "/brochure-pages/page-1.png", alt: "ATSN Robotics Brochure, Page 1" },
@@ -78,8 +79,8 @@ export function BrochureView() {
         <div className="brochure__actions">
           <a
             className={`brochure__download${downloading ? " brochure__download--active" : ""}`}
-            href="/brochure.pdf"
-            download="ATSN_Robotics_Company_Profile.pdf"
+            href={BROCHURE_URL}
+            download={BROCHURE_FILENAME}
             onClick={handleDownload}
           >
             <span className="brochure__downloadIcon">
@@ -100,7 +101,7 @@ export function BrochureView() {
           </a>
           <a
             className="brochure__openTab"
-            href="/brochure.pdf"
+            href={BROCHURE_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
