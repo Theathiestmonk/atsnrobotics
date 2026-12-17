@@ -1,9 +1,10 @@
-// When you replace public/brochure.pdf, bump BROCHURE_VERSION (e.g. to the new
-// file's first 8 md5 chars: `md5 -q public/brochure.pdf | cut -c1-8`) and the
-// edition label. The new URL forces every browser to fetch the new file instead
-// of a cached copy, and the new file name stops users opening an older download.
-export const BROCHURE_VERSION = "bce5f131";
+// The PDF lives at public/<BROCHURE_FILENAME>. When you publish a new brochure,
+// save it under a NEW name (e.g. ATSN_Robotics_Company_Profile_Mar-2027.pdf),
+// delete the old file, and update BROCHURE_EDITION below. A brand-new URL is the
+// only thing every browser (incl. iPhone Safari, which names downloads after
+// the URL) treats as a different file, so nobody gets a cached or older copy.
+// Old /brochure.pdf links redirect to the current file (see next.config.ts).
 export const BROCHURE_EDITION = "Dec-2026";
 
-export const BROCHURE_URL = `/brochure.pdf?v=${BROCHURE_VERSION}`;
 export const BROCHURE_FILENAME = `ATSN_Robotics_Company_Profile_${BROCHURE_EDITION}.pdf`;
+export const BROCHURE_URL = `/${BROCHURE_FILENAME}`;

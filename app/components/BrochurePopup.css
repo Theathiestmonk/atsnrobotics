@@ -246,10 +246,15 @@
     text-align: center;
   }
 
+  /* Full-width stack with the front page centred in the popup;
+     the pages behind fan out to its right */
   .bpop__stack {
     --sheet-w: 190px;
-    /* Nudge left so the right-leaning fan reads as visually centred */
-    margin-left: calc(var(--sheet-w) * -0.15);
+    width: 100%;
+  }
+
+  .bpop__sheet {
+    left: calc(50% - var(--sheet-w) / 2);
   }
 
   .bpop__body {
@@ -292,7 +297,11 @@
 
   .bpop__stack {
     --sheet-w: 130px;
-    margin-left: 0;
+    width: calc(var(--sheet-w) * 1.7 + 10px);
+  }
+
+  .bpop__sheet {
+    left: 10px;
   }
 
   .bpop__meta {
@@ -301,6 +310,19 @@
 
   .bpop__actions {
     flex-direction: row;
+  }
+}
+
+/* Touch screens: no hover spread (a tap would leave it stuck open
+   and push the fan off-centre) */
+@media (hover: none) {
+  .bpop__stack {
+    --fan-x-h: var(--fan-x);
+    --fan-r-h: var(--fan-r);
+  }
+
+  .bpop__stack:hover .bpop__sheet--front {
+    transform: none;
   }
 }
 
